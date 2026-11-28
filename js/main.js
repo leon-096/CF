@@ -5,7 +5,7 @@
 import { $, el, fmtClock, fmtDuration, dayKey, clamp, storage } from "./util.js";
 import { icon } from "./icons.js";
 import { state, load, commit } from "./store.js";
-import { randomTheme, getTheme } from "./themes.js";
+import { randomTheme, getTheme, THEMES } from "./themes.js";
 import { audio, SOUND_BY_ID } from "./audio.js";
 import * as timer from "./timer.js";
 import { aggregate, invalidateStats, displayStreak } from "./stats.js";
@@ -49,6 +49,7 @@ async function boot() {
 
   bindGlobalEvents();
   checkSplash();
+  preloadScenes();
 
   if (state.settings.preventSleep) document.dispatchEvent(new CustomEvent("cofus:wakelock", { detail: true }));
 
@@ -450,6 +451,19 @@ async function reacquireWakeLock() {
     } catch {
       /* ignore */
     }
+  }
+}
+
+
+/* Warm the cache for ambient scenes so switching mode shows the photo at once. */
+function preloadScenes() {
+  const seen = new Set();
+  for (const theme of THEMES) {
+    if (!theme.photo || seen.has(theme.photo)) continue;
+    seen.add(theme.photo);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = new URL(theme.photo, document.baseURI).href;
   }
 }
 

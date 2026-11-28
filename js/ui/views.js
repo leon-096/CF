@@ -112,6 +112,10 @@ export function applyTheme() {
   const useCustom = themeId === "custom" && state.customTheme && state.customTheme.dataUrl;
   const theme = useCustom ? null : getTheme(themeId);
 
+  // Ambient mode shows the real scene when a theme ships one, so nature themes
+  // are sharp instead of a soft wash.
+  const scene = !useCustom && mode === "ambient" && theme.photo ? theme.photo : null;
+
   if (useCustom) {
     layer.setAttribute("data-variant", "mesh");
     layer.setAttribute("data-animate", "false");
@@ -122,7 +126,16 @@ export function applyTheme() {
     layer.style.removeProperty("--theme-image");
     layer.setAttribute("data-variant", theme.variant);
     layer.setAttribute("data-animate", theme.animate ? "true" : "false");
+    if (scene) {
+      // Custom properties resolve relative URLs against the stylesheet that
+      // consumes them, so hand over an absolute one.
+      layer.style.setProperty("--theme-image", `url("${new URL(scene, document.baseURI).href}")`);
+      layer.style.backgroundPosition = "center";
+    } else {
+      layer.style.removeProperty("background-position");
+    }
   }
+  layer.setAttribute("data-photo", scene ? "true" : "false");
 
   refs.app.dataset.animated = state.settings.disableAnimations ? "false" : "true";
   refs.app.dataset.theme = useCustom ? "custom" : theme.id;

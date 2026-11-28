@@ -80,6 +80,26 @@
   filter: blur(10px) saturate(1.1);
 }
 
+/* Photographic ambient scenes: sharp, dimmed so nothing glares. */
+.theme-layer[data-photo="true"] {
+  background-color: #060a08;
+  background-image: var(--theme-image, none);
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.theme-layer[data-photo="true"] .theme-surface {
+  display: none;
+}
+.theme-layer[data-photo="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(115% 95% at 50% 42%, rgba(4, 8, 6, 0) 42%, rgba(4, 8, 6, 0.5) 100%),
+    linear-gradient(180deg, rgba(4, 8, 6, 0.52) 0%, rgba(4, 8, 6, 0.16) 46%, rgba(4, 8, 6, 0.55) 100%);
+}
+
 .theme-grain {
   position: absolute;
   inset: 0;

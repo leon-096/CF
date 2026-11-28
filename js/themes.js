@@ -18,7 +18,8 @@ export const THEME_CATEGORIES = [
 /**
  * t(name, category, colors, opts)
  * colors: [primary, secondary, warm accent, deep accent]
- * opts: { variant, animate }
+ * opts: { variant, animate, photo }
+ * photo: a sharp backdrop shown in ambient mode instead of the soft gradient.
  */
 const t = (name, cat, colors, opts = {}) => ({
   id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
@@ -27,7 +28,10 @@ const t = (name, cat, colors, opts = {}) => ({
   colors,
   variant: opts.variant || "mesh",
   animate: opts.variant === "aurora" || !!opts.animate,
+  photo: opts.photo || null,
 });
+
+const FOREST_SCENE = "assets/ambient/deep-forest.jpg";
 
 export const THEMES = [
   /* ---------- Gradients & Colors (24) ---------- */
@@ -98,12 +102,12 @@ export const THEMES = [
 
   /* ---------- Nature (7) ---------- */
   t("Countryside Morning", "Nature", ["#a8d8a0", "#f5d6a0", "#c8e6c9", "#1a2a1a"]),
-  t("Toto Forest", "Nature", ["#2d6a4f", "#40916c", "#95d5b2", "#0a1f16"]),
-  t("Forest Retreat", "Nature", ["#3a5a40", "#588157", "#a3b18a", "#101a12"]),
+  t("Toto Forest", "Nature", ["#2d6a4f", "#40916c", "#95d5b2", "#0a1f16"], { photo: FOREST_SCENE }),
+  t("Forest Retreat", "Nature", ["#3a5a40", "#588157", "#a3b18a", "#101a12"], { photo: FOREST_SCENE }),
   t("Countryside Night", "Nature", ["#2a3a4a", "#4a6b7a", "#8fb0c0", "#0a0f16"]),
   t("Underwater Reef", "Nature", ["#0a6e8a", "#2ec4b6", "#6ad4e8", "#02141f"]),
   t("Safari Sunset", "Nature", ["#e07a3f", "#ffc371", "#a8553a", "#2a1408"]),
-  t("Wisdom Forest", "Nature", ["#4a6b4f", "#7a9b6f", "#c8d8a8", "#0f1a12"]),
+  t("Wisdom Forest", "Nature", ["#4a6b4f", "#7a9b6f", "#c8d8a8", "#0f1a12"], { photo: FOREST_SCENE }),
 
   /* ---------- Urban (7) ---------- */
   t("Lofi Cafe", "Urban", ["#a8896b", "#d9b08c", "#7a5c4a", "#1f1712"]),
