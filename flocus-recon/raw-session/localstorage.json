@@ -1,0 +1,18 @@
+APP_VERSION: 2.5
+__mpq_bd29e297b51e6b0df9a3d55893ccd231_ev: []
+currentFocusQuote: {"content":"Turn obstacles into opportunities","accent":null,"author":null,"tags":["Motivational"]}
+currentQuote: {"content":"Loving yourself is healing the world","accent":null,"author":null,"tags":["Self Care"]}
+flocus-session: {"v":1,"id":"01M8BXNQPCRKG1BT4KMS9SRGMX","startedAt":1795696244580,"lastActivityAt":1795696549580,"focusSeconds":305,"breakSeconds":0,"timerCount":1,"completedTimerCount":0,"tasksCompleted":0,"context":{"timerMode":"pomodoro","dashboardMode":"focus","theme":"Thermal","music":null,"sounds":[]}}
+flocus-taskStatsBackfill: {"since":1795696015182,"salt":"M59E1XXEYB"}
+flocus_onboarding: 1795696025438
+flocus_pomodorotimer_settings: {"mode":"pomodoro","pomodoroDuration":60,"shortBreakDuration":300,"longBreakDuration":600,"countdownDuration":1200,"playSound":true,"alertSound":"sparkle","alertVolume":0.75,"continuousTimer":true,"celebrate":true,"pomodoroIndicators":"dots","showNotification":false,"showStreaks":true,"showPipTask":true,"taskMode":false,"taskBreak":true,"taskProgress":true,"taskAutoBreak":false,"taskBreakLength":600,"showProgress":false,"showTaskCount":true,"hideTasks":false,"useFlip":false,"flipTimerTheme":"black","timerStyle":"default","showNumericTimer":true}
+flocus_registerToast_dismissed: 1
+flocus_streaks: {"streakLength":1,"streakStart":1795696015182,"nextCheck":1795737600000,"cloud":false}
+greeting: {"showNext":1795712400100,"greeting":"Making strides this Thursday, %%%?"}
+lastExternalReferrer: empty
+lastExternalReferrerTime: 1795696016007
+li_adsId: c390116b-28bd-47b9-8856-f4b77f327020
+mp_bd29e297b51e6b0df9a3d55893ccd231_mixpanel: {"distinct_id":"$device:fbed8c1d-6d67-4814-903e-4246cd8b7115","$device_id":"fbed8c1d-6d67-4814-903e-4246cd8b7115","App Version":"2.5","$initial_referrer":"$direct","$initial_referring_domain":"$direct","__mps":{},"__mpso":{"$initial_referrer":"$direct","$initial_referring_domain":"$direct"},"__mpus":{},"__mpa":{},"__mpu":{},"__mpr":[],"__mpap":[]}
+showNextQuote: 1795737600000
+spotifyTooltip: 1795696052740
+switchTooltip: 1795696401876

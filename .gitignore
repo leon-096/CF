@@ -1,0 +1,16 @@
+# Local verification screenshots (kept out of the published site)
+shots/
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Tool metadata
+.freebuff/
+
+# Local download build
+Cofus.zip
+flocus-recon/**/*.png
+flocus-recon/**/*.zip
