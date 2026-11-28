@@ -590,6 +590,6 @@
     width: 190px;
   }
   .matrix-digit {
-    width: 38px;
+    width: clamp(44px, 13vw, 62px);
   }
 }

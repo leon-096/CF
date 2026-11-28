@@ -149,8 +149,6 @@ function selectControl(key, options, { onChange = null } = {}) {
     renderAll();
     rerenderKeepScroll();
   });
-  select.style.minWidth = "150px";
-  select.style.height = "34px";
   return select;
 }
 
