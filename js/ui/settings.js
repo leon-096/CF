@@ -15,7 +15,7 @@ import { QUOTES, QUOTE_CATEGORIES, quotePool, quoteForToday } from "../quotes.js
 import { applyTheme, renderAll, ensureQuotes, refreshQuote } from "./views.js";
 import { toast, confirmDialog, promptDialog, modal } from "./overlays.js";
 import { openPanel, closePanel } from "./panels.js";
-import { clearStats } from "../db.js";
+import { clearStats, allSegments } from "../db.js";
 import { storage } from "../util.js";
 
 const SECTIONS = [
@@ -87,6 +87,10 @@ export function closeSettings() {
 }
 
 export function goToSettingsSection(section) {
+  if (!open) {
+    openSettings(section);
+    return;
+  }
   activeSection = section;
   state.ui.lastSettingsTab = section;
   renderSettings();
@@ -586,11 +590,11 @@ function buildClock(main) {
     placeholder: "Cofus User",
     maxlength: "40",
   });
-  nameInput.addEventListener("input", () => setSetting("displayName", nameInput.value));
-  nameInput.addEventListener("blur", () => {
-    commit({ immediate: true });
+  nameInput.addEventListener("input", () => {
+    setSetting("displayName", nameInput.value);
     renderAll();
   });
+  nameInput.addEventListener("blur", () => commit({ immediate: true }));
   nameField.append(nameInput);
   nameRow.append(nameField);
   greetingCard.append(nameRow);
@@ -962,6 +966,50 @@ function buildStats(main) {
     text: "Focus Score blends focus time against a two hour day with completed focus timers. Progress is saved in this browser only.",
   });
   main.append(note);
+
+  const tools = el("div", { class: "card", style: { marginTop: "12px" } });
+  tools.append(el("div", { class: "card-head", text: "Your data" }));
+  tools.append(
+    settingRow({
+      title: "Export CSV",
+      desc: "Every logged focus and break segment, ready for a spreadsheet.",
+      control: el("button", {
+        class: "btn sm ghost",
+        type: "button",
+        text: "Export CSV",
+        onclick: exportStatsCsv,
+      }),
+    })
+  );
+  main.append(tools);
+}
+
+async function exportStatsCsv() {
+  const rows = (await allSegments()).slice().sort((a, b) => a.ts - b.ts);
+  const header = "date,time,type,timer_mode,minutes,task";
+  const lines = rows.map((row) => {
+    const when = new Date(row.ts);
+    const minutes = Math.round((row.duration / 60) * 100) / 100;
+    return [
+      when.toISOString().slice(0, 10),
+      when.toTimeString().slice(0, 8),
+      row.type,
+      row.timerMode || "",
+      minutes,
+      String(row.taskId || "").replace(/,/g, " "),
+    ].join(",");
+  });
+  const csv = [header, ...lines].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `cofus-focus-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast(`Exported ${lines.length} segments.`, { iconName: "chart" });
 }
 
 async function loadStats() {
@@ -992,7 +1040,11 @@ async function loadStats() {
 
   const streakDays = displayStreak();
   const best = state.streaks.best || streakDays;
-  setCard("streak", `${streakDays}<small>days</small>`, `Longest: ${best} days`);
+  setCard(
+    "streak",
+    `${streakDays}<small>${streakDays === 1 ? "day" : "days"}</small>`,
+    `Longest: ${best} ${best === 1 ? "day" : "days"}`
+  );
   setCard("focus", fmtDuration(data.focusSeconds), `${data.days} active ${data.days === 1 ? "day" : "days"}`);
   setCard("score", `${data.score}`, `Yesterday: ${data.yesterdayScore}`);
   setCard("tasks", String(data.tasksCompleted), data.tasksCompleted === 1 ? "task" : "tasks");
@@ -1106,11 +1158,11 @@ function buildExtras(main) {
     placeholder: "Cofus User",
     maxlength: "40",
   });
-  nameInput.addEventListener("input", () => setSetting("displayName", nameInput.value));
-  nameInput.addEventListener("blur", () => {
-    commit({ immediate: true });
+  nameInput.addEventListener("input", () => {
+    setSetting("displayName", nameInput.value);
     renderAll();
   });
+  nameInput.addEventListener("blur", () => commit({ immediate: true }));
   identity.append(nameInput);
   main.append(identity);
 
@@ -1134,6 +1186,11 @@ function buildExtras(main) {
       control: toggleControl("preventSleep", {
         onChange: (enabled) => document.dispatchEvent(new CustomEvent("cofus:wakelock", { detail: enabled })),
       }),
+    }),
+    settingRow({
+      title: "Show streaks",
+      desc: "Show the streak counter on the Home dashboard.",
+      control: toggleControl("showStreaks", { onChange: () => renderAll() }),
     })
   );
   perf.append(

@@ -526,25 +526,41 @@ function reconcile() {
 
 /* ---------- loop ---------- */
 
+let intervalHandle = 0;
+
+function step() {
+  const now = Date.now();
+
+  if (timer.running && timer.mode !== "stopwatch" && timer.endsAt > 0 && now >= timer.endsAt) {
+    completeSegment(timer.endsAt, { catchUp: false });
+    return;
+  }
+  if (timer.running) saveSoon();
+  emit("tick", snapshot());
+}
+
 function startLoop() {
-  if (tickHandle) return;
+  if (tickHandle || intervalHandle) return;
   const loop = () => {
     tickHandle = requestAnimationFrame(loop);
-    const now = Date.now();
-
-    if (timer.running && timer.mode !== "stopwatch" && timer.endsAt > 0 && now >= timer.endsAt) {
-      completeSegment(timer.endsAt, { catchUp: false });
-      return;
-    }
-    if (timer.running) saveSoon();
-    emit("tick", snapshot());
+    step();
   };
   tickHandle = requestAnimationFrame(loop);
+  // requestAnimationFrame stops in background tabs; a slow interval keeps
+  // segments finishing (sound, notification, logging) while the tab is hidden.
+  intervalHandle = setInterval(step, 400);
+}
+
+/** Run one engine step right away (used after restoring state or in tests). */
+export function tickNow() {
+  step();
 }
 
 export function stopLoop() {
   if (tickHandle) cancelAnimationFrame(tickHandle);
+  if (intervalHandle) clearInterval(intervalHandle);
   tickHandle = 0;
+  intervalHandle = 0;
 }
 
 /* ---------- derived helpers for UI ---------- */

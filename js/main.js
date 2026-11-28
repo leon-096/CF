@@ -9,6 +9,7 @@ import { randomTheme, getTheme } from "./themes.js";
 import { audio, SOUND_BY_ID } from "./audio.js";
 import * as timer from "./timer.js";
 import { aggregate, invalidateStats, displayStreak } from "./stats.js";
+import { allSegments } from "./db.js";
 import { initViews, bindTimer, renderAll, applyTheme, refreshQuote, setDashboardMode, renderTimerNow } from "./ui/views.js";
 import { initPanels, closePanel, currentPanel, openPanel } from "./ui/panels.js";
 import { initSettings, openSettings, closeSettings, isSettingsOpen, goToSettingsSection } from "./ui/settings.js";
@@ -461,4 +462,4 @@ if (document.readyState === "loading") {
 }
 
 // expose a couple of helpers for debugging in the console
-window.cofus = { state, timer, audio, renderAll };
+window.cofus = { state, timer, audio, renderAll, stats: { aggregate }, db: { allSegments } };

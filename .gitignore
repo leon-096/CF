@@ -14,3 +14,6 @@ Thumbs.db
 Cofus.zip
 flocus-recon/**/*.png
 flocus-recon/**/*.zip
+
+# Test harness (local only)
+__tests/
