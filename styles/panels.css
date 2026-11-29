@@ -27,6 +27,129 @@
   pointer-events: none;
 }
 
+/* ---------- Music panel: parked instead of unmounted ---------- */
+
+/* The music panel has its own host inside #panelHost. Closing it slides that
+   host out of view rather than emptying it, because removing the player iframe
+   would cut the song off. Still visible to the render tree, so audio keeps going. */
+.panel-host.music-host {
+  left: 0;
+  right: auto;
+  bottom: 0;
+  width: 100%;
+  max-height: 100%;
+  transform: translateX(calc(-100% - 48px));
+  opacity: 0;
+  transition: transform 0.32s var(--ease), opacity 0.24s var(--ease);
+}
+.panel-host.music-host[data-active="true"] {
+  transform: none;
+  opacity: 1;
+}
+
+/* ---------- Now playing (music panel closed) ---------- */
+
+.now-playing {
+  position: absolute;
+  left: 26px;
+  top: 74px;
+  z-index: 46;
+  max-width: min(340px, calc(100vw - 52px));
+}
+.now-playing[hidden] {
+  display: none;
+}
+.np-card {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(24, 18, 34, 0.82), rgba(14, 10, 22, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 18px 40px rgba(6, 3, 12, 0.36);
+  backdrop-filter: blur(24px) saturate(1.1);
+}
+.np-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 6px 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 999px;
+}
+.np-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  transition: background 0.18s var(--ease);
+}
+.np-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.np-open:hover .np-icon {
+  background: rgba(255, 255, 255, 0.18);
+}
+.np-title {
+  max-width: 168px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+}
+.np-open:hover .np-title {
+  color: #fff;
+}
+.np-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+  transition: background 0.18s var(--ease), color 0.18s var(--ease);
+}
+.np-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.np-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.np-stop:hover {
+  background: rgba(255, 110, 130, 0.22);
+  border-color: rgba(255, 120, 140, 0.4);
+}
+
+@media (max-width: 720px) {
+  .now-playing {
+    left: 12px;
+    top: 62px;
+    max-width: calc(100vw - 24px);
+  }
+  .np-title {
+    max-width: 132px;
+  }
+}
+
 .panel {
   pointer-events: auto;
   width: 100%;

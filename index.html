@@ -88,7 +88,12 @@
   </div>
 
   <div class="panel-overlay" id="panelOverlay" hidden></div>
-  <aside class="panel-host" id="panelHost" aria-live="polite"></aside>
+  <aside class="panel-host" id="panelHost" aria-live="polite">
+    <!-- the music panel is mounted once here and parked off-screen, so closing
+         it hides the player without unloading it and stopping the song -->
+    <aside class="panel-host music-host" id="musicHost" aria-hidden="true" inert></aside>
+  </aside>
+  <aside class="now-playing" id="nowPlaying" hidden></aside>
   <aside class="drawer" id="settingsDrawer" hidden aria-label="Settings"></aside>
   <div class="modal-host" id="modalHost" hidden></div>
   <div class="toast-host" id="toastHost" aria-live="polite"></div>

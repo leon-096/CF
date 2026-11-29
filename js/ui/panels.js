@@ -18,6 +18,10 @@ const EMOJIS = [
 ];
 
 let panelHost = null;
+let musicHost = null;
+let nowPlayingEl = null;
+let musicPanelEl = null;
+let playerPaused = false;
 let openName = null;
 let musicTab = "library";
 let soundCategory = "All";
@@ -27,6 +31,22 @@ let musicTabs = null;
 
 export function initPanels() {
   panelHost = $("#panelHost");
+  musicHost = $("#musicHost");
+  nowPlayingEl = $("#nowPlaying");
+  // both live in the page markup; stand them up here too so a host page that
+  // ships an older body still gets a working player
+  if (!musicHost && panelHost) {
+    musicHost = el("aside", { class: "panel-host music-host", id: "musicHost", "aria-hidden": "true" });
+    musicHost.setAttribute("inert", "");
+    panelHost.append(musicHost);
+  }
+  if (!nowPlayingEl) {
+    const shell = $(".app") || document.body;
+    nowPlayingEl = el("aside", { class: "now-playing", id: "nowPlaying" });
+    nowPlayingEl.hidden = true;
+    shell.append(nowPlayingEl);
+  }
+  renderNowPlaying();
 
   // Panels are not modal: the timer, dock and rail stay usable while a panel is
   // open, so starting a timer never dismisses (and stops) the music player.
@@ -49,38 +69,172 @@ export function currentPanel() {
   return openName;
 }
 
+/* Removing a child of #panelHost unmounts its iframe, which stops playback, so
+   the music panel is taken out of the way instead of out of the DOM. */
+function clearHost() {
+  for (const child of Array.from(panelHost.children)) {
+    if (child !== musicHost) child.remove();
+  }
+}
+
+function syncRail() {
+  for (const button of $$(".rail-btn")) {
+    button.setAttribute("aria-expanded", button.dataset.panel === openName ? "true" : "false");
+  }
+}
+
+function showMusicPanel() {
+  if (!musicPanelEl) {
+    musicPanelEl = buildMusicPanel();
+    musicHost.append(musicPanelEl);
+  }
+  musicHost.dataset.active = "true";
+  musicHost.removeAttribute("inert");
+  musicHost.setAttribute("aria-hidden", "false");
+  openName = "music";
+  panelHost.dataset.open = "music";
+  syncRail();
+  renderNowPlaying();
+}
+
+function parkMusic() {
+  if (!musicHost) return;
+  delete musicHost.dataset.active;
+  musicHost.setAttribute("inert", "");
+  musicHost.setAttribute("aria-hidden", "true");
+}
+
+function destroyMusicPanel() {
+  if (musicPanelEl) {
+    musicPanelEl.remove();
+    musicPanelEl = null;
+  }
+  musicBodies = null;
+  musicTabs = null;
+}
+
+function musicIsMounted() {
+  return !!(musicPanelEl && state.music.custom.some((item) => item.id === state.music.active));
+}
+
 export function openPanel(name) {
   if (!panelHost) return;
+  if (name === "music") {
+    if (openName !== "music") clearHost();
+    showMusicPanel();
+    return;
+  }
+  if (name !== "tasks" && name !== "notepad") return;
+  if (openName === "music") parkMusic();
   openName = name;
   panelHost.dataset.open = name;
-  panelHost.innerHTML = "";
-
-  let panel;
-  if (name === "tasks") panel = buildTasksPanel();
-  else if (name === "music") panel = buildMusicPanel();
-  else if (name === "notepad") panel = buildNotepadPanel();
-  else return;
-
-  panelHost.append(panel);
-  for (const button of $$(".rail-btn")) {
-    button.setAttribute("aria-expanded", button.dataset.panel === name ? "true" : "false");
-  }
-
+  clearHost();
+  panelHost.append(name === "tasks" ? buildTasksPanel() : buildNotepadPanel());
+  syncRail();
   if (name === "notepad") {
     const area = $("#noteArea");
     if (area) setTimeout(() => area.focus(), 120);
   }
+  renderNowPlaying();
 }
 
 export function closePanel() {
   if (!openName) return;
+  const wasMusic = openName === "music";
   openName = null;
   delete panelHost.dataset.open;
-  panelHost.innerHTML = "";
-  musicBodies = null;
-  musicTabs = null;
-  for (const button of $$(".rail-btn")) button.setAttribute("aria-expanded", "false");
+  if (wasMusic) {
+    // keep a mounted player alive; drop the panel when it holds nothing to play
+    if (musicIsMounted()) parkMusic();
+    else destroyMusicPanel();
+  }
+  clearHost();
+  syncRail();
+  renderNowPlaying();
   commit();
+}
+
+/* ---------- now playing (panel closed) ---------- */
+
+const PAUSE_KINDS = ["youtube", "spotify", "soundcloud"];
+
+function sendPlayerCommand(kind, play) {
+  const frame = musicHost && musicHost.querySelector("iframe");
+  if (!frame || !frame.contentWindow) return false;
+  let message = null;
+  if (kind === "youtube") message = JSON.stringify({ event: "command", func: play ? "playVideo" : "pauseVideo", args: [] });
+  else if (kind === "spotify") message = JSON.stringify({ command: play ? "play" : "pause" });
+  else if (kind === "soundcloud") message = JSON.stringify({ method: play ? "play" : "pause" });
+  if (!message) return false;
+  frame.contentWindow.postMessage(message, "*");
+  return true;
+}
+
+function stopMusic() {
+  state.music.active = null;
+  playerPaused = false;
+  commit({ immediate: true });
+  destroyMusicPanel();
+  if (openName === "music") {
+    openName = null;
+    delete panelHost.dataset.open;
+    syncRail();
+  }
+  renderNowPlaying();
+}
+
+function renderNowPlaying() {
+  if (!nowPlayingEl) return;
+  const active = state.music.custom.find((item) => item.id === state.music.active);
+  // only offer the control while a player is actually mounted in this session
+  if (!active || !musicPanelEl || openName === "music") {
+    nowPlayingEl.hidden = true;
+    nowPlayingEl.replaceChildren();
+    return;
+  }
+
+  const card = el("div", { class: "np-card" });
+  const open = el("button", {
+    class: "np-open",
+    type: "button",
+    title: `${active.title} — open the music panel`,
+    "aria-label": `Now playing: ${active.title}. Open the music panel.`,
+    onclick: () => openPanel("music"),
+  });
+  open.append(el("span", { class: "np-icon", html: icon("music") }));
+  open.append(el("span", { class: "np-title", text: active.title }));
+  card.append(open);
+
+  if (PAUSE_KINDS.includes(active.kind)) {
+    card.append(
+      el("button", {
+        class: "np-btn",
+        type: "button",
+        "aria-label": playerPaused ? "Resume the track" : "Pause the track",
+        title: playerPaused ? "Resume" : "Pause",
+        html: icon(playerPaused ? "play" : "pause"),
+        onclick: () => {
+          if (!sendPlayerCommand(active.kind, playerPaused)) return;
+          playerPaused = !playerPaused;
+          renderNowPlaying();
+        },
+      })
+    );
+  }
+
+  card.append(
+    el("button", {
+      class: "np-btn np-stop",
+      type: "button",
+      "aria-label": "Stop the track",
+      title: "Stop",
+      html: icon("x"),
+      onclick: stopMusic,
+    })
+  );
+
+  nowPlayingEl.hidden = false;
+  nowPlayingEl.replaceChildren(card);
 }
 
 function panelShell({ title, iconName, body, foot = null, tabs = null }) {
@@ -711,6 +865,13 @@ function renderPlaylistLibrary(container) {
   container.append(grid);
 }
 
+/* YouTube only accepts remote commands once the player is embedded through its
+   JS API, which the now-playing pause button relies on. */
+function playerSrc(item) {
+  if (item.kind !== "youtube" || item.src.includes("enablejsapi=")) return item.src;
+  return `${item.src}${item.src.includes("?") ? "&" : "?"}enablejsapi=1`;
+}
+
 function renderMyMusic(container) {
   container.append(
     el("div", {
@@ -745,6 +906,7 @@ function renderMyMusic(container) {
       };
       state.music.custom.unshift(item);
       state.music.active = item.id;
+      playerPaused = false;
       commit({ immediate: true });
       refreshMusicBody("music");
     },
@@ -768,6 +930,7 @@ function renderMyMusic(container) {
           html: icon("play"),
           onclick: () => {
             state.music.active = item.id;
+            playerPaused = false;
             commit({ immediate: true });
             refreshMusicBody("music");
           },
@@ -796,7 +959,7 @@ function renderMyMusic(container) {
     const head = el("div", { class: "music-embed-head" });
     head.append(el("span", { text: active.title }), el("span", { class: "spacer" }));
     const embed = el("div", { class: "music-embed" });
-    embed.innerHTML = `<iframe src="${active.src}" title="Music player" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    embed.innerHTML = `<iframe src="${playerSrc(active)}" title="Music player" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
     container.append(head, embed);
     container.append(
       el("div", {
