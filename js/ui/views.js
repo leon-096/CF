@@ -139,7 +139,11 @@ export function applyTheme() {
   // the backdrop, so it only takes half of it — otherwise a bright theme turns
   // into a black rectangle there.
   const veil = useCustom || scene ? 0 : toneVeil(theme);
-  layer.setAttribute("data-tone", veil > 0.01 ? "light" : "base");
+  const tone = veil > 0.01 ? "light" : "base";
+  layer.setAttribute("data-tone", tone);
+  // the shell needs the same flag: it decides whether the wordmark gets its
+  // backing, which no selector on the layer alone can reach
+  refs.app.dataset.tone = tone;
   if (veil > 0.01 && mode === "ambient") {
     layer.style.setProperty("--t-tone-alpha", (veil * 0.5).toFixed(3));
   }

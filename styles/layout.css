@@ -204,6 +204,19 @@
   opacity: 0.75;
 }
 
+/* Ambient mode halves the veil on pale themes, which leaves the wordmark at
+   about 2.9:1 over the resulting mid-grey. The rail's glass pill is 0.42 dark,
+   so give the wordmark the same pill: white copy back over 7:1. The negative
+   margin cancels the added padding, so the letters do not move. */
+.app[data-view="ambient"][data-tone="light"] .brand {
+  color: rgba(255, 255, 255, 0.95);
+  margin: -3px -5px;
+  padding: 5px 9px;
+  border-radius: 12px;
+  background: rgba(12, 8, 20, 0.42);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+
 .quote {
   pointer-events: auto;
   max-width: 46ch;
