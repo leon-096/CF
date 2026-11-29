@@ -156,7 +156,12 @@ export function closePanel() {
 
 /* ---------- now playing (panel closed) ---------- */
 
-const PAUSE_KINDS = ["youtube", "spotify", "soundcloud"];
+/* Only players that accept a bare postMessage command are listed here. YouTube
+   and SoundCloud were checked against real embeds: both pause and resume, and
+   SoundCloud answers isPaused/getPosition, YouTube reports playerState. Spotify's
+   embed only takes commands through its own iframe API script, so it gets Stop,
+   which drops the iframe and always cuts the sound. */
+const PAUSE_KINDS = ["youtube", "soundcloud"];
 
 function sendPlayerCommand(kind, play) {
   const frame = musicHost && musicHost.querySelector("iframe");
