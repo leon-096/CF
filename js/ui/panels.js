@@ -63,6 +63,10 @@ export function initPanels() {
       closePanel();
     }
   });
+
+  // players report their real state from their own origin; that is what opens
+  // the pause control and what its label follows
+  window.addEventListener("message", onPlayerMessage);
 }
 
 export function currentPanel() {
@@ -94,6 +98,8 @@ function showMusicPanel() {
   openName = "music";
   panelHost.dataset.open = "music";
   syncRail();
+  // a reopened panel keeps its player, so ask it where it stands again
+  if (playerFrame && playerKind) askPlayerState(playerKind);
   renderNowPlaying();
 }
 
@@ -156,15 +162,100 @@ export function closePanel() {
 
 /* ---------- now playing (panel closed) ---------- */
 
-/* Only players that accept a bare postMessage command are listed here. YouTube
-   and SoundCloud were checked against real embeds: both pause and resume, and
-   SoundCloud answers isPaused/getPosition, YouTube reports playerState. Spotify's
-   embed only takes commands through its own iframe API script, so it gets Stop,
-   which drops the iframe and always cuts the sound. */
+/* Only players that take a bare postMessage command are listed here, and even
+   then the button is drawn only after the player has answered a state probe, so
+   a dead control can never be shown. SoundCloud's widget is driven with exactly
+   this message shape by its own api.js ({method:"pause"}); YouTube takes the
+   iframe API command once the embed has enablejsapi=1. Spotify tracks need
+   their iframe-api script and ignore naked commands, so they get Stop only. */
 const PAUSE_KINDS = ["youtube", "soundcloud"];
 
+let playerKind = null;
+let playerReady = false;
+let playerFrame = null;
+let playerLive = false; // in a state where pause/resume actually does something
+let playerPosition = 0;
+let lastProbe = 0;
+
+function playerKindFromOrigin(origin) {
+  let host = "";
+  try {
+    host = new URL(origin).hostname;
+  } catch {
+    return null;
+  }
+  if (host.endsWith("youtube.com") || host.endsWith("youtube-nocookie.com")) return "youtube";
+  if (host.endsWith("soundcloud.com")) return "soundcloud";
+  return null;
+}
+
+/* Both players report state to the parent: YouTube with infoDelivery.playerState,
+   SoundCloud with an isPaused reply. Only those reports move the button. */
+function onPlayerMessage(event) {
+  const kind = playerKindFromOrigin(event.origin);
+  if (!kind || kind !== playerKind) return;
+  let data = event.data;
+  if (typeof data === "string") {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      return;
+    }
+  }
+  if (!data || typeof data !== "object") return;
+  // -1 unstarted, 0 ended, 5 cued: a pause there does nothing, so no button
+  let paused = null;
+  let live = null;
+  if (kind === "youtube" && data.info && typeof data.info.playerState === "number") {
+    const ps = data.info.playerState;
+    paused = ps === 2;
+    live = ps === 1 || ps === 2 || ps === 3;
+  } else if (kind === "soundcloud" && data.method === "isPaused" && typeof data.value === "boolean") {
+    paused = data.value;
+    live = paused || playerPosition > 0;
+  } else if (kind === "soundcloud" && data.method === "getPosition" && typeof data.value === "number") {
+    playerPosition = data.value;
+    paused = playerPaused;
+    live = playerPaused || playerPosition > 0;
+  }
+  if (paused === null || live === null) return;
+  const changed = !playerReady || paused !== playerPaused || live !== playerLive;
+  playerReady = true;
+  playerPaused = paused;
+  playerLive = live;
+  if (changed) renderNowPlaying();
+}
+
+function askPlayerState(kind = playerKind) {
+  if (!playerFrame || !playerFrame.contentWindow || !kind) return;
+  const win = playerFrame.contentWindow;
+  if (kind === "youtube") {
+    win.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*");
+    return;
+  }
+  win.postMessage(JSON.stringify({ method: "isPaused" }), "*");
+  win.postMessage(JSON.stringify({ method: "getPosition" }), "*");
+}
+
+/* Armed with the frame itself: the embed is built before its panel is attached,
+   so looking it up in musicHost there would find nothing. Until the player
+   answers, the pill shows only Stop. */
+function armPlayer(frame, kind) {
+  playerFrame = frame || null;
+  playerKind = kind;
+  playerReady = false;
+  playerPaused = false;
+  playerLive = false;
+  playerPosition = 0;
+  if (!playerFrame) return;
+  const ask = () => askPlayerState(kind);
+  playerFrame.addEventListener("load", ask);
+  setTimeout(ask, 700);
+  setTimeout(ask, 2200);
+}
+
 function sendPlayerCommand(kind, play) {
-  const frame = musicHost && musicHost.querySelector("iframe");
+  const frame = playerFrame || (musicHost && musicHost.querySelector("iframe"));
   if (!frame || !frame.contentWindow) return false;
   let message = null;
   if (kind === "youtube") message = JSON.stringify({ event: "command", func: play ? "playVideo" : "pauseVideo", args: [] });
@@ -178,6 +269,10 @@ function sendPlayerCommand(kind, play) {
 function stopMusic() {
   state.music.active = null;
   playerPaused = false;
+  playerReady = false;
+  playerLive = false;
+  playerKind = null;
+  playerFrame = null;
   commit({ immediate: true });
   destroyMusicPanel();
   parkMusic();
@@ -199,6 +294,13 @@ function renderNowPlaying() {
     return;
   }
 
+  // a player behind a closed panel posts no events of its own, so ask it now
+  // and then; the button appears as soon as its answer says the command works
+  if (PAUSE_KINDS.includes(active.kind) && !playerLive && playerFrame && Date.now() - lastProbe > 700) {
+    lastProbe = Date.now();
+    askPlayerState(active.kind);
+  }
+
   const card = el("div", { class: "np-card" });
   const open = el("button", {
     class: "np-open",
@@ -211,7 +313,9 @@ function renderNowPlaying() {
   open.append(el("span", { class: "np-title", text: active.title }));
   card.append(open);
 
-  if (PAUSE_KINDS.includes(active.kind)) {
+  // only once the player has proved it hears us AND is in a state where the
+  // command bites, so this is never a dead button
+  if (PAUSE_KINDS.includes(active.kind) && playerReady && playerLive) {
     card.append(
       el("button", {
         class: "np-btn",
@@ -220,9 +324,9 @@ function renderNowPlaying() {
         title: playerPaused ? "Resume" : "Pause",
         html: icon(playerPaused ? "play" : "pause"),
         onclick: () => {
+          // the label follows the player's own report, never the click
           if (!sendPlayerCommand(active.kind, playerPaused)) return;
-          playerPaused = !playerPaused;
-          renderNowPlaying();
+          setTimeout(() => askPlayerState(active.kind), 500);
         },
       })
     );
@@ -967,6 +1071,7 @@ function renderMyMusic(container) {
     const embed = el("div", { class: "music-embed" });
     embed.innerHTML = `<iframe src="${playerSrc(active)}" title="Music player" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
     container.append(head, embed);
+    armPlayer(embed.querySelector("iframe"), active.kind);
     container.append(
       el("div", {
         class: "panel-note",
