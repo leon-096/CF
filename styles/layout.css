@@ -86,6 +86,17 @@
   background-image: var(--theme-image, none);
   background-size: cover;
   background-repeat: no-repeat;
+  background-position: var(--t-photo, 50% 50%);
+}
+
+/* Phones: a portrait crop of a landscape photo leaves no room to move the frame
+   vertically, so zoom in a touch and sit lower in the scene — the foreground
+   then stays above the dock instead of hiding under it. */
+@media (max-width: 600px) {
+  .theme-layer[data-photo="true"] {
+    background-size: auto 118%;
+    background-position: var(--t-photo-phone, 50% 78%);
+  }
 }
 .theme-layer[data-photo="true"] .theme-surface {
   display: none;

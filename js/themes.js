@@ -18,11 +18,12 @@ export const THEME_CATEGORIES = [
 /**
  * t(name, category, colors, opts)
  * colors: [primary, secondary, warm accent, deep accent]
- * opts: { variant, animate, photo, photoFocus }
+ * opts: { variant, animate, photo, photoFocus, photoPhone }
  * photo: a sharp backdrop shown in ambient mode instead of the soft gradient.
- * photoFocus: background-position for that photo. Portrait phones crop a photo
- * to a narrow vertical slice, so scenes whose subject sits off-centre keep a
- * focal point that survives both aspects.
+ * photoFocus: background-position for that photo on wide viewports.
+ * photoPhone: background-position used on phones, where the scene is zoomed in
+ * so the foreground sits above the dock instead of being squeezed into the last
+ * strip of screen. Scenes whose subject is off-centre set their own x.
  */
 const t = (name, cat, colors, opts = {}) => ({
   id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
@@ -33,6 +34,7 @@ const t = (name, cat, colors, opts = {}) => ({
   animate: opts.variant === "aurora" || !!opts.animate,
   photo: opts.photo || null,
   photoFocus: opts.photoFocus || "50% 50%",
+  photoPhone: opts.photoPhone || "50% 78%",
 });
 
 /* Sharp photographic backdrops used by ambient mode. */
@@ -107,7 +109,11 @@ export const THEMES = [
   t("Sakura Street", "Scenic", ["#ffb3d1", "#ff7aa8", "#ffd6e8", "#3a1030"]),
   t("Beach Sunset", "Scenic", ["#ff8c69", "#ffc371", "#5b6bbf", "#2a1a3a"]),
   t("Coastal Breeze", "Scenic", ["#7fd8e8", "#a8e6cf", "#e0f7fa", "#0f2a33"]),
-  t("Lake Como Path", "Scenic", ["#7aa88f", "#a8d8c0", "#e0f0e8", "#132a24"], { photo: LAKE_SCENE, photoFocus: "72% 58%" }),
+  t("Lake Como Path", "Scenic", ["#7aa88f", "#a8d8c0", "#e0f0e8", "#132a24"], {
+    photo: LAKE_SCENE,
+    photoFocus: "64% 55%",
+    photoPhone: "62% 82%",
+  }),
   t("Cofus Hollow", "Scenic", ["#5b3bd6", "#d8499a", "#ffb27a", "#1a0b2e"]),
   t("Fall Central Park", "Scenic", ["#ff9a3c", "#c1440e", "#ffd166", "#2a1206"], { photo: FALL_PARK_SCENE }),
 
@@ -194,6 +200,8 @@ export function themeVars(theme) {
     `--t-bg:${rgbToCss(bg)}`,
     `--t-bg2:${rgbToCss(bg2)}`,
     `--t-tone-alpha:${toneVeil(theme).toFixed(3)}`,
+    `--t-photo:${theme.photoFocus}`,
+    `--t-photo-phone:${theme.photoPhone}`,
   ].join(";");
 }
 

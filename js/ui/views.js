@@ -128,13 +128,9 @@ export function applyTheme() {
     layer.setAttribute("data-animate", theme.animate ? "true" : "false");
     if (scene) {
       // Custom properties resolve relative URLs against the stylesheet that
-      // consumes them, so hand over an absolute one.
+      // consumes them, so hand over an absolute one. Framing (desktop focus and
+      // the phone crop) lives in CSS via --t-photo / --t-photo-phone.
       layer.style.setProperty("--theme-image", `url("${new URL(scene, document.baseURI).href}")`);
-      // A portrait phone only sees a narrow slice of a landscape photo, so each
-      // scene carries its own focal point instead of a blind centre crop.
-      layer.style.backgroundPosition = theme.photoFocus || "50% 50%";
-    } else {
-      layer.style.removeProperty("background-position");
     }
   }
   layer.setAttribute("data-photo", scene ? "true" : "false");
