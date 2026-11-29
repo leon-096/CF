@@ -37,7 +37,8 @@
   right: auto;
   bottom: 0;
   width: 100%;
-  max-height: 100%;
+  /* no max-height here: a percentage resolves against the auto-height host and
+     collapses the panel to its border. The .panel-host cap above still applies. */
   transform: translateX(calc(-100% - 48px));
   opacity: 0;
   transition: transform 0.32s var(--ease), opacity 0.24s var(--ease);

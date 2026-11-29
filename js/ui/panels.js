@@ -145,8 +145,8 @@ export function closePanel() {
   delete panelHost.dataset.open;
   if (wasMusic) {
     // keep a mounted player alive; drop the panel when it holds nothing to play
-    if (musicIsMounted()) parkMusic();
-    else destroyMusicPanel();
+    if (!musicIsMounted()) destroyMusicPanel();
+    parkMusic();
   }
   clearHost();
   syncRail();
@@ -175,6 +175,7 @@ function stopMusic() {
   playerPaused = false;
   commit({ immediate: true });
   destroyMusicPanel();
+  parkMusic();
   if (openName === "music") {
     openName = null;
     delete panelHost.dataset.open;
