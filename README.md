@@ -30,7 +30,7 @@ file system (`file://`) will not work — use a server, or the hosted copy.
 | **Tasks** | Unlimited tasks, emojis, subtasks, estimates (min), drag to reorder, select a task to drive Task ETA mode |
 | **Sounds** | ~20 scapes you can layer (rain, cafés, nature, noise…) and 5 binaural beats, all synthesised live with the Web Audio API; 7 alarms |
 | **Music** | Curated playlists that open on YouTube, plus paste your own YouTube / Spotify / SoundCloud / Apple Music link to embed it |
-| **Themes** | 96 named themes across 7 categories, separate theme per mode, forest themes switch to a sharp photographic scene in ambient mode, custom background upload, randomizer |
+| **Themes** | 96 named themes across 7 categories, separate theme per mode, outdoor themes (forest, countryside, reef, safari, lake, autumn park) switch to a sharp photographic scene in ambient mode, custom background upload, randomizer |
 | **Notepad** | Plain-text pad with word/character count and autosave |
 | **Stats** | Today / week / month / all-time focus time, timers completed, focus score, streak, per-day chart, task completions, CSV export |
 | **Extras** | Clear mode, Prevent sleep (Wake Lock), fullscreen, picture-in-picture mini timer, keyboard shortcuts, export/import backup |

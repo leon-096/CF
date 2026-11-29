@@ -5,7 +5,7 @@
 import { $, el, fmtClock, fmtDuration, dayKey, clamp, storage } from "./util.js";
 import { icon } from "./icons.js";
 import { state, load, commit } from "./store.js";
-import { randomTheme, getTheme, THEMES } from "./themes.js";
+import { randomTheme, getTheme } from "./themes.js";
 import { audio, SOUND_BY_ID } from "./audio.js";
 import * as timer from "./timer.js";
 import { aggregate, invalidateStats, displayStreak } from "./stats.js";
@@ -455,10 +455,12 @@ async function reacquireWakeLock() {
 }
 
 
-/* Warm the cache for ambient scenes so switching mode shows the photo at once. */
+/* Warm the cache for the scenes this user actually has selected, so switching
+   to ambient shows the photo at once. Other scenes load when picked. */
 function preloadScenes() {
   const seen = new Set();
-  for (const theme of THEMES) {
+  for (const mode of ["home", "focus", "ambient"]) {
+    const theme = getTheme(state.themes[mode]);
     if (!theme.photo || seen.has(theme.photo)) continue;
     seen.add(theme.photo);
     const img = new Image();

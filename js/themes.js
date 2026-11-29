@@ -31,7 +31,14 @@ const t = (name, cat, colors, opts = {}) => ({
   photo: opts.photo || null,
 });
 
+/* Sharp photographic backdrops used by ambient mode. */
 const FOREST_SCENE = "assets/ambient/deep-forest.jpg";
+const COUNTRYSIDE_MORNING_SCENE = "assets/ambient/countryside-morning.jpg";
+const COUNTRYSIDE_NIGHT_SCENE = "assets/ambient/countryside-night.jpg";
+const REEF_SCENE = "assets/ambient/underwater-reef.jpg";
+const SAFARI_SCENE = "assets/ambient/safari-sunset.jpg";
+const LAKE_SCENE = "assets/ambient/lake-path.jpg";
+const FALL_PARK_SCENE = "assets/ambient/fall-park.jpg";
 
 export const THEMES = [
   /* ---------- Gradients & Colors (24) ---------- */
@@ -96,17 +103,17 @@ export const THEMES = [
   t("Sakura Street", "Scenic", ["#ffb3d1", "#ff7aa8", "#ffd6e8", "#3a1030"]),
   t("Beach Sunset", "Scenic", ["#ff8c69", "#ffc371", "#5b6bbf", "#2a1a3a"]),
   t("Coastal Breeze", "Scenic", ["#7fd8e8", "#a8e6cf", "#e0f7fa", "#0f2a33"]),
-  t("Lake Como Path", "Scenic", ["#7aa88f", "#a8d8c0", "#e0f0e8", "#132a24"]),
+  t("Lake Como Path", "Scenic", ["#7aa88f", "#a8d8c0", "#e0f0e8", "#132a24"], { photo: LAKE_SCENE }),
   t("Cofus Hollow", "Scenic", ["#5b3bd6", "#d8499a", "#ffb27a", "#1a0b2e"]),
-  t("Fall Central Park", "Scenic", ["#ff9a3c", "#c1440e", "#ffd166", "#2a1206"]),
+  t("Fall Central Park", "Scenic", ["#ff9a3c", "#c1440e", "#ffd166", "#2a1206"], { photo: FALL_PARK_SCENE }),
 
   /* ---------- Nature (7) ---------- */
-  t("Countryside Morning", "Nature", ["#a8d8a0", "#f5d6a0", "#c8e6c9", "#1a2a1a"]),
+  t("Countryside Morning", "Nature", ["#a8d8a0", "#f5d6a0", "#c8e6c9", "#1a2a1a"], { photo: COUNTRYSIDE_MORNING_SCENE }),
   t("Toto Forest", "Nature", ["#2d6a4f", "#40916c", "#95d5b2", "#0a1f16"], { photo: FOREST_SCENE }),
   t("Forest Retreat", "Nature", ["#3a5a40", "#588157", "#a3b18a", "#101a12"], { photo: FOREST_SCENE }),
-  t("Countryside Night", "Nature", ["#2a3a4a", "#4a6b7a", "#8fb0c0", "#0a0f16"]),
-  t("Underwater Reef", "Nature", ["#0a6e8a", "#2ec4b6", "#6ad4e8", "#02141f"]),
-  t("Safari Sunset", "Nature", ["#e07a3f", "#ffc371", "#a8553a", "#2a1408"]),
+  t("Countryside Night", "Nature", ["#2a3a4a", "#4a6b7a", "#8fb0c0", "#0a0f16"], { photo: COUNTRYSIDE_NIGHT_SCENE }),
+  t("Underwater Reef", "Nature", ["#0a6e8a", "#2ec4b6", "#6ad4e8", "#02141f"], { photo: REEF_SCENE }),
+  t("Safari Sunset", "Nature", ["#e07a3f", "#ffc371", "#a8553a", "#2a1408"], { photo: SAFARI_SCENE }),
   t("Wisdom Forest", "Nature", ["#4a6b4f", "#7a9b6f", "#c8d8a8", "#0f1a12"], { photo: FOREST_SCENE }),
 
   /* ---------- Urban (7) ---------- */
