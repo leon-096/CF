@@ -41,6 +41,8 @@ const t = (name, cat, colors, opts = {}) => ({
    scenes crisp at half the bytes of the JPEGs they replaced. */
 const SCENE = (name) => `assets/ambient/${name}.webp`;
 const FOREST_SCENE = SCENE("deep-forest");
+const RETREAT_SCENE = SCENE("forest-retreat");
+const WISDOM_SCENE = SCENE("wisdom-forest");
 const COUNTRYSIDE_MORNING_SCENE = SCENE("countryside-morning");
 const COUNTRYSIDE_NIGHT_SCENE = SCENE("countryside-night");
 const REEF_SCENE = SCENE("underwater-reef");
@@ -122,11 +124,11 @@ export const THEMES = [
   /* ---------- Nature (7) ---------- */
   t("Countryside Morning", "Nature", ["#a8d8a0", "#f5d6a0", "#c8e6c9", "#1a2a1a"], { photo: COUNTRYSIDE_MORNING_SCENE }),
   t("Toto Forest", "Nature", ["#2d6a4f", "#40916c", "#95d5b2", "#0a1f16"], { photo: FOREST_SCENE }),
-  t("Forest Retreat", "Nature", ["#3a5a40", "#588157", "#a3b18a", "#101a12"], { photo: FOREST_SCENE }),
+  t("Forest Retreat", "Nature", ["#3a5a40", "#588157", "#a3b18a", "#101a12"], { photo: RETREAT_SCENE }),
   t("Countryside Night", "Nature", ["#2a3a4a", "#4a6b7a", "#8fb0c0", "#0a0f16"], { photo: COUNTRYSIDE_NIGHT_SCENE }),
   t("Underwater Reef", "Nature", ["#0a6e8a", "#2ec4b6", "#6ad4e8", "#02141f"], { photo: REEF_SCENE }),
   t("Safari Sunset", "Nature", ["#e07a3f", "#ffc371", "#a8553a", "#2a1408"], { photo: SAFARI_SCENE }),
-  t("Wisdom Forest", "Nature", ["#4a6b4f", "#7a9b6f", "#c8d8a8", "#0f1a12"], { photo: FOREST_SCENE }),
+  t("Wisdom Forest", "Nature", ["#4a6b4f", "#7a9b6f", "#c8d8a8", "#0f1a12"], { photo: WISDOM_SCENE }),
 
   /* ---------- Urban (7) ---------- */
   t("Lofi Cafe", "Urban", ["#a8896b", "#d9b08c", "#7a5c4a", "#1f1712"]),
