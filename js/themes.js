@@ -37,14 +37,16 @@ const t = (name, cat, colors, opts = {}) => ({
   photoPhone: opts.photoPhone || "50% 78%",
 });
 
-/* Sharp photographic backdrops used by ambient mode. */
-const FOREST_SCENE = "assets/ambient/deep-forest.jpg";
-const COUNTRYSIDE_MORNING_SCENE = "assets/ambient/countryside-morning.jpg";
-const COUNTRYSIDE_NIGHT_SCENE = "assets/ambient/countryside-night.jpg";
-const REEF_SCENE = "assets/ambient/underwater-reef.jpg";
-const SAFARI_SCENE = "assets/ambient/safari-sunset.jpg";
-const LAKE_SCENE = "assets/ambient/lake-path.jpg";
-const FALL_PARK_SCENE = "assets/ambient/fall-park.jpg";
+/* Sharp photographic backdrops used by ambient mode. WebP at q70 keeps the
+   scenes crisp at half the bytes of the JPEGs they replaced. */
+const SCENE = (name) => `assets/ambient/${name}.webp`;
+const FOREST_SCENE = SCENE("deep-forest");
+const COUNTRYSIDE_MORNING_SCENE = SCENE("countryside-morning");
+const COUNTRYSIDE_NIGHT_SCENE = SCENE("countryside-night");
+const REEF_SCENE = SCENE("underwater-reef");
+const SAFARI_SCENE = SCENE("safari-sunset");
+const LAKE_SCENE = SCENE("lake-path");
+const FALL_PARK_SCENE = SCENE("fall-park");
 
 export const THEMES = [
   /* ---------- Gradients & Colors (24) ---------- */
