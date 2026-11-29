@@ -18,18 +18,18 @@ const EMOJIS = [
 ];
 
 let panelHost = null;
-let overlay = null;
 let openName = null;
 let musicTab = "library";
 let soundCategory = "All";
 let noteSaveTimer = 0;
+let musicBodies = null;
+let musicTabs = null;
 
 export function initPanels() {
   panelHost = $("#panelHost");
-  overlay = $("#panelOverlay");
 
-  overlay.addEventListener("click", closePanel);
-
+  // Panels are not modal: the timer, dock and rail stay usable while a panel is
+  // open, so starting a timer never dismisses (and stops) the music player.
   for (const button of $$(".rail-btn")) {
     button.addEventListener("click", () => {
       const name = button.dataset.panel;
@@ -52,7 +52,7 @@ export function currentPanel() {
 export function openPanel(name) {
   if (!panelHost) return;
   openName = name;
-  overlay.hidden = false;
+  panelHost.dataset.open = name;
   panelHost.innerHTML = "";
 
   let panel;
@@ -75,8 +75,10 @@ export function openPanel(name) {
 export function closePanel() {
   if (!openName) return;
   openName = null;
+  delete panelHost.dataset.open;
   panelHost.innerHTML = "";
-  overlay.hidden = true;
+  musicBodies = null;
+  musicTabs = null;
   for (const button of $$(".rail-btn")) button.setAttribute("aria-expanded", "false");
   commit();
 }
@@ -512,33 +514,58 @@ const CURATED = [
   { name: "Holiday Lofi", query: "holiday lofi christmas mix", colors: ["#e63946", "#2a9d8f"] },
 ];
 
+/* All three tabs stay mounted and are only shown/hidden. Rebuilding the panel
+   would reload the player iframe and cut the music off mid-song. */
+
+function showMusicTab(key) {
+  musicTab = key;
+  state.ui.musicTab = key;
+  commit();
+  if (!musicBodies) return;
+  for (const name of Object.keys(musicBodies)) musicBodies[name].hidden = name !== key;
+  for (const name of Object.keys(musicTabs || {})) {
+    musicTabs[name].setAttribute("aria-selected", name === key ? "true" : "false");
+  }
+}
+
+function refreshMusicBody(key) {
+  const body = musicBodies && musicBodies[key];
+  if (!body) return;
+  body.innerHTML = "";
+  if (key === "sounds") renderSoundsTab(body);
+  else if (key === "music") renderMyMusic(body);
+  else renderPlaylistLibrary(body);
+}
+
 function buildMusicPanel() {
   musicTab = state.ui.musicTab || "library";
 
   const tabs = el("div", { class: "panel-tabs", role: "tablist" });
   const labels = { sounds: "Sounds", music: "My Music", library: "Playlist Library" };
+  musicTabs = {};
   for (const key of ["sounds", "music", "library"]) {
-    tabs.append(
-      el("button", {
-        class: "panel-tab",
-        type: "button",
-        role: "tab",
-        text: labels[key],
-        "aria-selected": musicTab === key ? "true" : "false",
-        onclick: () => {
-          musicTab = key;
-          state.ui.musicTab = key;
-          commit();
-          openPanel("music");
-        },
-      })
-    );
+    const button = el("button", {
+      class: "panel-tab",
+      type: "button",
+      role: "tab",
+      text: labels[key],
+      "aria-selected": musicTab === key ? "true" : "false",
+      onclick: () => showMusicTab(key),
+    });
+    musicTabs[key] = button;
+    tabs.append(button);
   }
 
+  musicBodies = { sounds: el("div"), music: el("div"), library: el("div") };
+  renderSoundsTab(musicBodies.sounds);
+  renderMyMusic(musicBodies.music);
+  renderPlaylistLibrary(musicBodies.library);
+
   const body = el("div", {});
-  if (musicTab === "sounds") renderSoundsTab(body);
-  else if (musicTab === "music") renderMyMusic(body);
-  else renderPlaylistLibrary(body);
+  for (const key of ["sounds", "music", "library"]) {
+    musicBodies[key].hidden = key !== musicTab;
+    body.append(musicBodies[key]);
+  }
 
   return panelShell({ title: "Music & Sounds", iconName: "music", body, tabs });
 }
@@ -556,7 +583,7 @@ function renderSoundsTab(container) {
           soundCategory = cat;
           state.ui.soundCategory = cat;
           commit();
-          openPanel("music");
+          refreshMusicBody("sounds");
         },
       })
     );
@@ -580,7 +607,10 @@ function renderSoundsTab(container) {
       title: sound.name,
       onclick: () => {
         toggleSound(sound.id);
-        openPanel("music");
+        const on = state.sounds.active.includes(sound.id);
+        toggle.setAttribute("aria-pressed", on ? "true" : "false");
+        toggle.setAttribute("aria-label", `${on ? "Stop" : "Play"} ${sound.name}`);
+        row.classList.toggle("active", on);
       },
     });
 
@@ -716,7 +746,7 @@ function renderMyMusic(container) {
       state.music.custom.unshift(item);
       state.music.active = item.id;
       commit({ immediate: true });
-      openPanel("music");
+      refreshMusicBody("music");
     },
   });
   input.addEventListener("keydown", (event) => {
@@ -739,7 +769,7 @@ function renderMyMusic(container) {
           onclick: () => {
             state.music.active = item.id;
             commit({ immediate: true });
-            openPanel("music");
+            refreshMusicBody("music");
           },
         })
       );
@@ -752,7 +782,7 @@ function renderMyMusic(container) {
             state.music.custom = state.music.custom.filter((entry) => entry.id !== item.id);
             if (state.music.active === item.id) state.music.active = null;
             commit({ immediate: true });
-            openPanel("music");
+            refreshMusicBody("music");
           },
         })
       );
