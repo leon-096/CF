@@ -593,3 +593,56 @@
     width: clamp(44px, 13vw, 62px);
   }
 }
+
+/* Short viewports keep the whole focus stack above the dock. */
+
+@media (max-height: 620px) {
+  .focus-label {
+    margin-bottom: 8px;
+  }
+  .mode-tabs {
+    margin-bottom: 8px;
+  }
+  .timer-slot {
+    margin: 0 0 14px;
+  }
+}
+
+@media (max-height: 500px) {
+  .focus-label {
+    margin-bottom: 6px;
+  }
+  .focus-label-btn {
+    padding: 4px 10px;
+    font-size: 13.5px;
+  }
+  .tallies {
+    margin-bottom: 2px;
+  }
+  .timer-digits {
+    font-size: clamp(42px, 14vh, 84px);
+  }
+  .timer-slot {
+    margin-bottom: 10px;
+  }
+  .controls {
+    gap: 10px;
+  }
+  .controls .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .flip-card {
+    width: 40px;
+    height: 58px;
+    font-size: 28px;
+  }
+  /* square, so the width is also the height */
+  .timer-gauge,
+  .timer-pie {
+    width: clamp(90px, 28vh, 132px);
+  }
+  .matrix-digit {
+    width: clamp(34px, 9vw, 50px);
+  }
+}

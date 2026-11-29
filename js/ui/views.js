@@ -5,7 +5,7 @@
 import { $, el, fmtClock, fmtTimeOfDay, fmtDuration, pad2, dayKey, MONTHS, greetingFor, clamp } from "../util.js";
 import { icon } from "../icons.js";
 import { state, commit, setSetting } from "../store.js";
-import { getTheme, themeVars } from "../themes.js";
+import { getTheme, themeVars, toneVeil } from "../themes.js";
 import { SOUND_BY_ID } from "../audio.js";
 import * as timer from "../timer.js";
 import { displayStreak } from "../stats.js";
@@ -130,12 +130,17 @@ export function applyTheme() {
       // Custom properties resolve relative URLs against the stylesheet that
       // consumes them, so hand over an absolute one.
       layer.style.setProperty("--theme-image", `url("${new URL(scene, document.baseURI).href}")`);
-      layer.style.backgroundPosition = "center";
+      // A portrait phone only sees a narrow slice of a landscape photo, so each
+      // scene carries its own focal point instead of a blind centre crop.
+      layer.style.backgroundPosition = theme.photoFocus || "50% 50%";
     } else {
       layer.style.removeProperty("background-position");
     }
   }
   layer.setAttribute("data-photo", scene ? "true" : "false");
+  // Pale themes get a dark veil (sized by their own brightness) so white copy
+  // keeps its contrast on both phone and laptop.
+  layer.setAttribute("data-tone", !useCustom && !scene && toneVeil(theme) > 0.01 ? "light" : "base");
 
   refs.app.dataset.animated = state.settings.disableAnimations ? "false" : "true";
   refs.app.dataset.theme = useCustom ? "custom" : theme.id;

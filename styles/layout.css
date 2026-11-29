@@ -100,6 +100,17 @@
     linear-gradient(180deg, rgba(4, 8, 6, 0.52) 0%, rgba(4, 8, 6, 0.16) 46%, rgba(4, 8, 6, 0.55) 100%);
 }
 
+/* Pale themes (minimalist white, pastels, sakura…) get a dark veil whose
+   strength comes from the theme's own brightness, so the white copy keeps its
+   contrast at every viewport size. Deep themes get alpha 0 and are untouched. */
+.theme-layer[data-tone="light"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(10, 8, 16, var(--t-tone-alpha, 0));
+}
+
 .theme-grain {
   position: absolute;
   inset: 0;
@@ -246,7 +257,10 @@
 }
 .home-clock {
   font-family: var(--font-clock);
-  font-size: clamp(86px, 15vw, 190px);
+  /* 8 tabular characters have to fit inside the 16px stage padding on a phone,
+     and the widest clock font still has to clear a 360px screen. */
+  font-size: clamp(44px, 17vw, 190px);
+  white-space: nowrap;
   font-weight: 600;
   line-height: 0.92;
   letter-spacing: -0.045em;
@@ -531,5 +545,43 @@
   }
   .dock-group {
     padding: 4px;
+  }
+}
+
+/* Short viewports — landscape phones and squat laptop windows. The stage has
+   less room than the focus stack needs, so tighten the frame instead of letting
+   the controls slide under the dock. */
+
+@media (max-height: 620px) {
+  .topbar {
+    padding: 16px 20px 0;
+  }
+  .stage {
+    padding: 78px 20px 92px;
+  }
+  .quote {
+    display: none;
+  }
+  .brand {
+    font-size: 21px;
+  }
+}
+
+@media (max-height: 500px) {
+  .topbar {
+    padding: 12px 16px 0;
+  }
+  .stage {
+    padding: 60px 16px 82px;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .rail {
+    bottom: 66px;
+    left: 10px;
+  }
+  .dock {
+    bottom: 8px;
   }
 }

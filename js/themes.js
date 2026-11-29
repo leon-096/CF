@@ -18,8 +18,11 @@ export const THEME_CATEGORIES = [
 /**
  * t(name, category, colors, opts)
  * colors: [primary, secondary, warm accent, deep accent]
- * opts: { variant, animate, photo }
+ * opts: { variant, animate, photo, photoFocus }
  * photo: a sharp backdrop shown in ambient mode instead of the soft gradient.
+ * photoFocus: background-position for that photo. Portrait phones crop a photo
+ * to a narrow vertical slice, so scenes whose subject sits off-centre keep a
+ * focal point that survives both aspects.
  */
 const t = (name, cat, colors, opts = {}) => ({
   id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
@@ -29,6 +32,7 @@ const t = (name, cat, colors, opts = {}) => ({
   variant: opts.variant || "mesh",
   animate: opts.variant === "aurora" || !!opts.animate,
   photo: opts.photo || null,
+  photoFocus: opts.photoFocus || "50% 50%",
 });
 
 /* Sharp photographic backdrops used by ambient mode. */
@@ -103,7 +107,7 @@ export const THEMES = [
   t("Sakura Street", "Scenic", ["#ffb3d1", "#ff7aa8", "#ffd6e8", "#3a1030"]),
   t("Beach Sunset", "Scenic", ["#ff8c69", "#ffc371", "#5b6bbf", "#2a1a3a"]),
   t("Coastal Breeze", "Scenic", ["#7fd8e8", "#a8e6cf", "#e0f7fa", "#0f2a33"]),
-  t("Lake Como Path", "Scenic", ["#7aa88f", "#a8d8c0", "#e0f0e8", "#132a24"], { photo: LAKE_SCENE }),
+  t("Lake Como Path", "Scenic", ["#7aa88f", "#a8d8c0", "#e0f0e8", "#132a24"], { photo: LAKE_SCENE, photoFocus: "72% 58%" }),
   t("Cofus Hollow", "Scenic", ["#5b3bd6", "#d8499a", "#ffb27a", "#1a0b2e"]),
   t("Fall Central Park", "Scenic", ["#ff9a3c", "#c1440e", "#ffd166", "#2a1206"], { photo: FALL_PARK_SCENE }),
 
@@ -189,7 +193,53 @@ export function themeVars(theme) {
     `--t-c4:${c[3]}`,
     `--t-bg:${rgbToCss(bg)}`,
     `--t-bg2:${rgbToCss(bg2)}`,
+    `--t-tone-alpha:${toneVeil(theme).toFixed(3)}`,
   ].join(";");
+}
+
+/* ---------- legibility ---------- */
+
+const channelToLinear = (value) => {
+  const c = value / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+
+const luminance = ({ r, g, b }) =>
+  0.2126 * channelToLinear(r) + 0.7152 * channelToLinear(g) + 0.0722 * channelToLinear(b);
+
+/** Luminance at or below this keeps white copy above 4.5:1. */
+const TEXT_BACKDROP_LIMIT = 0.18;
+const VEIL_LUMINANCE = 0.004;
+
+/**
+ * How bright the backdrop gets where the copy sits. Full-bleed variants paint
+ * their light colours straight through the middle; the blob variants keep a
+ * dark base, so only their own background matters.
+ */
+function backdropLuminance(theme) {
+  const colors = theme.colors.map(hexToRgb);
+  switch (theme.variant) {
+    case "linear":
+      return luminance(colors[1]);
+    case "radial":
+      return luminance(colors[0]);
+    case "mesh":
+    case "grainy":
+      return luminance(shade(theme.colors[0], -0.82));
+    default:
+      return Math.max(...colors.map(luminance));
+  }
+}
+
+/**
+ * Opacity of a dark veil over the theme, 0 for themes that are already deep
+ * enough. Sized from the theme's own brightness so pale themes stay readable
+ * without touching the dark ones.
+ */
+export function toneVeil(theme) {
+  const l = backdropLuminance(theme);
+  if (l <= TEXT_BACKDROP_LIMIT) return 0;
+  return clamp((l - TEXT_BACKDROP_LIMIT) / (l - VEIL_LUMINANCE), 0, 0.88);
 }
 
 /** Inline style string for a preview swatch (used in tiles / previews). */
