@@ -135,8 +135,14 @@ export function applyTheme() {
   }
   layer.setAttribute("data-photo", scene ? "true" : "false");
   // Pale themes get a dark veil (sized by their own brightness) so white copy
-  // keeps its contrast on both phone and laptop.
-  layer.setAttribute("data-tone", !useCustom && !scene && toneVeil(theme) > 0.01 ? "light" : "base");
+  // keeps its contrast on both phone and laptop. Ambient mode has no copy over
+  // the backdrop, so it only takes half of it — otherwise a bright theme turns
+  // into a black rectangle there.
+  const veil = useCustom || scene ? 0 : toneVeil(theme);
+  layer.setAttribute("data-tone", veil > 0.01 ? "light" : "base");
+  if (veil > 0.01 && mode === "ambient") {
+    layer.style.setProperty("--t-tone-alpha", (veil * 0.5).toFixed(3));
+  }
 
   refs.app.dataset.animated = state.settings.disableAnimations ? "false" : "true";
   refs.app.dataset.theme = useCustom ? "custom" : theme.id;

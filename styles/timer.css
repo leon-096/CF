@@ -155,7 +155,9 @@
   height: 3px;
   margin-top: 18px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.16);
+  /* pale tracks vanish over the saturated themes, so carry a soft dark shadow */
+  background: rgba(255, 255, 255, 0.26);
+  box-shadow: 0 1px 6px rgba(10, 6, 18, 0.35);
   overflow: hidden;
 }
 .timer-default-progress > span {
@@ -362,7 +364,8 @@
   width: 100%;
   height: 7px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.26);
+  box-shadow: 0 1px 8px rgba(10, 6, 18, 0.35), inset 0 0 0 1px rgba(10, 6, 18, 0.2);
   overflow: hidden;
 }
 .progress-fill {
@@ -389,8 +392,9 @@
 }
 .gauge-bg {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.18);
+  stroke: rgba(255, 255, 255, 0.28);
   stroke-width: 6;
+  filter: drop-shadow(0 0 1.5px rgba(10, 6, 18, 0.7));
 }
 .gauge-fill {
   fill: none;
@@ -461,9 +465,10 @@
   transform: rotate(-90deg);
 }
 .timer-pie .pie-bg {
-  fill: rgba(255, 255, 255, 0.1);
-  stroke: rgba(255, 255, 255, 0.18);
+  fill: rgba(255, 255, 255, 0.14);
+  stroke: rgba(255, 255, 255, 0.3);
   stroke-width: 1;
+  filter: drop-shadow(0 0 1.5px rgba(10, 6, 18, 0.7));
 }
 .timer-pie .pie-fill {
   fill: rgba(255, 255, 255, 0.94);
