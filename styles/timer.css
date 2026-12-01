@@ -281,6 +281,9 @@
 }
 .flip-card {
   position: relative;
+  /* the digit rotates, so it needs its own vanishing point: perspective on the
+     group only reached the cards, which never rotate, leaving a flat squash */
+  perspective: 460px;
   width: clamp(58px, 8vw, 96px);
   height: clamp(84px, 11.6vw, 140px);
   border-radius: 12px;
@@ -310,12 +313,14 @@
   transform: translateY(-1%);
 }
 .flip-card.flip-in span {
-  animation: flipIn 0.34s cubic-bezier(0.3, 0.9, 0.4, 1);
+  animation: flipIn 0.4s cubic-bezier(0.22, 0.75, 0.35, 1);
 }
+/* starts folded back rather than edge-on: at -72deg the glyph was crushed into
+   an unreadable stripe for the first frames of every tick */
 @keyframes flipIn {
   0% {
-    transform: rotateX(-72deg) translateY(-6%);
-    opacity: 0.35;
+    transform: rotateX(-58deg) translateY(-2%);
+    opacity: 0.5;
   }
   100% {
     transform: rotateX(0deg) translateY(-1%);
