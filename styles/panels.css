@@ -3,7 +3,7 @@
    drawer, settings widgets, modals, toasts, stats, themes grid
    ============================================================ */
 
-/* ---------- Overlay ---------- */
+/* ---------- Overlay (settings drawer scrim; panels are not modal) ---------- */
 
 .panel-overlay {
   position: absolute;

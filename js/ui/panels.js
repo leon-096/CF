@@ -2,7 +2,7 @@
    Cofus — slide-in panels: Tasks, Sounds/Music, Notepad
    ============================================================ */
 
-import { $, $$, el, debounce, clamp, toEmbed, parseLinkName, uid, escapeHtml } from "../util.js";
+import { $, $$, el, clamp, toEmbed, parseLinkName, uid } from "../util.js";
 import { icon } from "../icons.js";
 import { state, commit, addTask, removeTask, duplicateTask, moveTask } from "../store.js";
 import { SOUNDS, SOUND_CATEGORIES, audio } from "../audio.js";
@@ -58,11 +58,9 @@ export function initPanels() {
     });
   }
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && openName) {
-      closePanel();
-    }
-  });
+  // Escape is handled once in main.js, which already yields to an open modal
+  // and to the settings drawer; a second listener here closed the panel behind
+  // a confirm dialog as well.
 
   // players report their real state from their own origin; that is what opens
   // the pause control and what its label follows
@@ -123,6 +121,13 @@ function musicIsMounted() {
   return !!(musicPanelEl && state.music.custom.some((item) => item.id === state.music.active));
 }
 
+/* Leaving the music panel parks a mounted player so the song keeps going, and
+   throws the panel away when it holds nothing to play. */
+function leaveMusic() {
+  if (!musicIsMounted()) destroyMusicPanel();
+  parkMusic();
+}
+
 export function openPanel(name) {
   if (!panelHost) return;
   if (name === "music") {
@@ -131,7 +136,7 @@ export function openPanel(name) {
     return;
   }
   if (name !== "tasks" && name !== "notepad") return;
-  if (openName === "music") parkMusic();
+  if (openName === "music") leaveMusic();
   openName = name;
   panelHost.dataset.open = name;
   clearHost();
@@ -149,11 +154,7 @@ export function closePanel() {
   const wasMusic = openName === "music";
   openName = null;
   delete panelHost.dataset.open;
-  if (wasMusic) {
-    // keep a mounted player alive; drop the panel when it holds nothing to play
-    if (!musicIsMounted()) destroyMusicPanel();
-    parkMusic();
-  }
+  if (wasMusic) leaveMusic();
   clearHost();
   syncRail();
   renderNowPlaying();
@@ -419,11 +420,7 @@ function buildTasksPanel() {
   const wrapper = el("div", {}, []);
   wrapper.append(body, add);
 
-  const panel = panelShell({ title: "Tasks", iconName: "tasks", body: wrapper, foot });
-  panel.addEventListener("click", (event) => {
-    if (!event.target.closest(".task-list")) return;
-  });
-  return panel;
+  return panelShell({ title: "Tasks", iconName: "tasks", body: wrapper, foot });
 }
 
 function syncTaskFooter() {
@@ -778,16 +775,23 @@ const CURATED = [
   { name: "Holiday Lofi", query: "holiday lofi christmas mix", colors: ["#e63946", "#2a9d8f"] },
 ];
 
-/* All three tabs stay mounted and are only shown/hidden. Rebuilding the panel
-   would reload the player iframe and cut the music off mid-song. */
+/* All three tabs stay mounted and are only shown/hidden: rebuilding the panel
+   would reload the player iframe and cut the music off mid-song. One table
+   drives the buttons, the bodies and their order, so adding a tab cannot leave
+   the lists out of step. */
+const MUSIC_TABS = {
+  sounds: { label: "Sounds", render: renderSoundsTab },
+  music: { label: "My Music", render: renderMyMusic },
+  library: { label: "Playlist Library", render: renderPlaylistLibrary },
+};
 
 function showMusicTab(key) {
   musicTab = key;
   state.ui.musicTab = key;
   commit();
   if (!musicBodies) return;
-  for (const name of Object.keys(musicBodies)) musicBodies[name].hidden = name !== key;
-  for (const name of Object.keys(musicTabs || {})) {
+  for (const name of Object.keys(MUSIC_TABS)) {
+    musicBodies[name].hidden = name !== key;
     musicTabs[name].setAttribute("aria-selected", name === key ? "true" : "false");
   }
 }
@@ -795,40 +799,35 @@ function showMusicTab(key) {
 function refreshMusicBody(key) {
   const body = musicBodies && musicBodies[key];
   if (!body) return;
-  body.innerHTML = "";
-  if (key === "sounds") renderSoundsTab(body);
-  else if (key === "music") renderMyMusic(body);
-  else renderPlaylistLibrary(body);
+  body.replaceChildren();
+  MUSIC_TABS[key].render(body);
 }
 
 function buildMusicPanel() {
-  musicTab = state.ui.musicTab || "library";
+  musicTab = MUSIC_TABS[state.ui.musicTab] ? state.ui.musicTab : "library";
 
   const tabs = el("div", { class: "panel-tabs", role: "tablist" });
-  const labels = { sounds: "Sounds", music: "My Music", library: "Playlist Library" };
+  const body = el("div", {});
   musicTabs = {};
-  for (const key of ["sounds", "music", "library"]) {
+  musicBodies = {};
+
+  for (const [key, tab] of Object.entries(MUSIC_TABS)) {
     const button = el("button", {
       class: "panel-tab",
       type: "button",
       role: "tab",
-      text: labels[key],
+      text: tab.label,
       "aria-selected": musicTab === key ? "true" : "false",
       onclick: () => showMusicTab(key),
     });
     musicTabs[key] = button;
     tabs.append(button);
-  }
 
-  musicBodies = { sounds: el("div"), music: el("div"), library: el("div") };
-  renderSoundsTab(musicBodies.sounds);
-  renderMyMusic(musicBodies.music);
-  renderPlaylistLibrary(musicBodies.library);
-
-  const body = el("div", {});
-  for (const key of ["sounds", "music", "library"]) {
-    musicBodies[key].hidden = key !== musicTab;
-    body.append(musicBodies[key]);
+    const tabBody = el("div");
+    tab.render(tabBody);
+    tabBody.hidden = key !== musicTab;
+    musicBodies[key] = tabBody;
+    body.append(tabBody);
   }
 
   return panelShell({ title: "Music & Sounds", iconName: "music", body, tabs });
@@ -855,6 +854,13 @@ function renderSoundsTab(container) {
   container.append(filters);
 
   const list = el("div", { class: "sound-list" });
+  // toggles update in place, so the empty-state hint has to move with them
+  const hint = el("div", {
+    class: "panel-note center",
+    style: { paddingTop: "10px" },
+    text: "Tap an emoji to layer a soundscape. Everything can play at once.",
+  });
+  hint.hidden = state.sounds.active.length > 0;
   const sounds = soundCategory === "All" ? SOUNDS : SOUNDS.filter((s) => s.cat === soundCategory);
 
   for (const sound of sounds) {
@@ -875,6 +881,7 @@ function renderSoundsTab(container) {
         toggle.setAttribute("aria-pressed", on ? "true" : "false");
         toggle.setAttribute("aria-label", `${on ? "Stop" : "Play"} ${sound.name}`);
         row.classList.toggle("active", on);
+        hint.hidden = state.sounds.active.length > 0;
       },
     });
 
@@ -919,17 +926,7 @@ function renderSoundsTab(container) {
     commit();
   });
   master.append(masterIcon, masterRange);
-  container.append(master);
-
-  if (!state.sounds.active.length) {
-    container.append(
-      el("div", {
-        class: "panel-note center",
-        style: { paddingTop: "10px" },
-        text: "Tap an emoji to layer a soundscape. Everything can play at once.",
-      })
-    );
-  }
+  container.append(master, hint);
 }
 
 function toggleSound(id) {
@@ -1149,8 +1146,4 @@ function countWords(text) {
   const trimmed = (text || "").trim();
   if (!trimmed) return 0;
   return trimmed.split(/\s+/).length;
-}
-
-export function refreshPanel() {
-  if (openName) openPanel(openName);
 }
