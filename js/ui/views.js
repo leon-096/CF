@@ -483,16 +483,30 @@ export function openResetDialog() {
 
 /* ---------- mini timer ---------- */
 
+/* The timer renders at 5 Hz, so anything here that is not already different
+   from the previous frame is wasted work: writing .hidden re-invalidates style,
+   and innerHTML re-parses the icon's SVG. */
+let miniIconState = "";
+
 function renderMini() {
   const snap = timer.snapshot();
   const mode = state.ui.dashboardMode;
   const show = mode === "ambient" && (snap.running || snap.elapsed > 0.5);
-  refs.miniTimer.hidden = !show;
+  if (refs.miniTimer.hidden !== !show) refs.miniTimer.hidden = !show;
   if (!show) return;
-  refs.miniLabel.textContent = snap.isBreak ? "BREAK" : "FOCUS";
-  refs.miniPlay.innerHTML = icon(snap.running ? "pause" : "play");
-  refs.miniPlay.setAttribute("aria-label", snap.running ? "Pause timer" : "Start timer");
-  refs.miniTime.textContent = timerText(snap);
+
+  const label = snap.isBreak ? "BREAK" : "FOCUS";
+  if (refs.miniLabel.textContent !== label) refs.miniLabel.textContent = label;
+
+  const iconState = snap.running ? "pause" : "play";
+  if (miniIconState !== iconState) {
+    miniIconState = iconState;
+    refs.miniPlay.innerHTML = icon(iconState);
+    refs.miniPlay.setAttribute("aria-label", snap.running ? "Pause timer" : "Start timer");
+  }
+
+  const time = timerText(snap);
+  if (refs.miniTime.textContent !== time) refs.miniTime.textContent = time;
 }
 
 /* ---------- timer rendering ---------- */
@@ -530,7 +544,8 @@ export function renderTimerNow(force = false) {
   if (document.title !== title) document.title = title;
 
   renderMini();
-  refs.endSession.hidden = !(snap.running || snap.elapsed > 0.5);
+  const endHidden = !(snap.running || snap.elapsed > 0.5);
+  if (refs.endSession.hidden !== endHidden) refs.endSession.hidden = endHidden;
 }
 
 /* --- default --- */

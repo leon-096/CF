@@ -30,6 +30,7 @@ async function boot() {
 
   initViews();
   initPanels();
+  applyDeviceProfile();
   initSettings();
   bindTimer();
   buildSplash();
@@ -457,6 +458,25 @@ async function reacquireWakeLock() {
 
 /* Warm the cache for the scenes this user actually has selected, so switching
    to ambient shows the photo at once. Other scenes load when picked. */
+/* ---------- device profile ---------- */
+
+/* A modest phone pays for every blurred layer and filter the compositor has to
+   run per frame. The surfaces keep their colour, border and shadow; only the
+   expensive backdrop work is dropped. */
+function applyDeviceProfile() {
+  const root = document.documentElement;
+  const cores = navigator.hardwareConcurrency || 8;
+  const memory = typeof navigator.deviceMemory === "number" ? navigator.deviceMemory : 8;
+  if (cores <= 4 || memory <= 4) root.dataset.perf = "low";
+
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const sync = () => {
+    root.dataset.motion = motion.matches ? "reduced" : "full";
+  };
+  sync();
+  motion.addEventListener?.("change", sync);
+}
+
 function preloadScenes() {
   const seen = new Set();
   for (const mode of ["home", "focus", "ambient"]) {

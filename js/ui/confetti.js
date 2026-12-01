@@ -91,7 +91,12 @@ function frame() {
   }
 }
 
+const reducedMotion = () =>
+  typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export function celebrate({ count = 130 } = {}) {
+  // a full-screen particle field is exactly what this preference asks us to skip
+  if (reducedMotion()) return;
   if (!ensureCanvas()) return;
   if (!ctx) return;
   resize();

@@ -429,3 +429,33 @@ p {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ---------- low-end devices ---------- */
+
+/* Blurred backdrops are the single most expensive thing a small mobile GPU
+   does here: every one is an offscreen pass behind a translucent layer. The
+   surfaces still read as glass because their colour, border and shadow remain,
+   so the look holds while the frame budget comes back. The attribute is set by
+   applyDeviceProfile() from core count and device memory. */
+:root[data-perf="low"] *,
+:root[data-perf="low"] *::before,
+:root[data-perf="low"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Per-frame SVG filter work: the gauge glow and the card sheen. */
+:root[data-perf="low"] .gauge-fill,
+:root[data-perf="low"] .gauge-track,
+:root[data-perf="low"] .np-card,
+:root[data-perf="low"] .confetti {
+  filter: none !important;
+}
+
+/* Long box-shadow blurs are painted once and then re-painted on every layer
+   change; tighter radii keep the same depth for far less paint. */
+:root[data-perf="low"] .panel,
+:root[data-perf="low"] .np-card,
+:root[data-perf="low"] .modal-card {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42) !important;
+}
