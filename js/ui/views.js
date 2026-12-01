@@ -793,8 +793,11 @@ function startClock() {
 
 export function bindTimer() {
   timer.on("tick", (snap) => {
+    // every progress element animates with a 0.9s CSS transition, so the clock
+    // only needs a few updates a second to look continuous; the old 55ms gate
+    // re-wrote the DOM ~18 times a second for a value that changes once
     const now = performance.now();
-    if (now - lastFrame < 55) return;
+    if (now - lastFrame < 200) return;
     lastFrame = now;
     if (state.ui.dashboardMode === "focus" || state.ui.dashboardMode === "ambient") {
       renderTimerNow();

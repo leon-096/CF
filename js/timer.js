@@ -49,7 +49,6 @@ const timer = {
   lastNotifiedPhase: null,
 };
 
-let tickHandle = 0;
 let completionHandler = null;
 
 /* ---------- durations ---------- */
@@ -178,7 +177,7 @@ export function init({ onComplete } = {}) {
   state.settings.timerMode = timer.mode;
 
   reconcile();
-  startLoop();
+  syncLoop();
 
   if (timer.running) {
     // A running timer is resumed; nothing else to do, reconcile may have completed segments.
@@ -199,6 +198,7 @@ export function setMode(mode, { silent = false } = {}) {
     timer.remaining = durationFor("focus", mode);
   }
   state.settings.timerMode = mode;
+  syncLoop();
   persistTimer();
   if (!silent) {
     commit();
@@ -241,6 +241,7 @@ export function start() {
   }
 
   timer.running = true;
+  syncLoop();
   if (timer.phase === "focus") {
     touchStreak(new Date(now));
     timer.sessionStartedAt = timer.sessionStartedAt || now;
@@ -262,6 +263,7 @@ export function pause() {
     timer.endsAt = 0;
   }
   timer.running = false;
+  syncLoop();
   persistTimer();
   commit();
   emit("state", snapshot());
@@ -288,6 +290,7 @@ export function skip() {
   timer.remaining = durationFor("focus");
   timer.endsAt = 0;
   timer.accumulated = 0;
+  syncLoop();
   persistTimer();
   commit();
   emit("state", snapshot());
@@ -304,6 +307,7 @@ export function setPhase(phase, { autostart = false } = {}) {
   timer.remaining = durationFor(phase);
   timer.endsAt = 0;
   timer.accumulated = 0;
+  syncLoop();
   persistTimer();
   if (autostart) {
     start();
@@ -320,6 +324,7 @@ export function resetCurrent() {
   timer.endsAt = 0;
   timer.accumulated = 0;
   timer.remaining = durationFor();
+  syncLoop();
   persistTimer();
   commit();
   emit("state", snapshot());
@@ -335,6 +340,7 @@ export function resetCycle() {
   timer.tallies = 0;
   timer.remaining = durationFor("focus");
   timer.sessionStartedAt = Date.now();
+  syncLoop();
   persistTimer();
   commit();
   emit("state", snapshot());
@@ -351,6 +357,7 @@ export function endSession() {
   timer.tallies = 0;
   timer.remaining = durationFor("focus");
   timer.sessionStartedAt = Date.now();
+  syncLoop();
   persistTimer();
   commit();
   emit("state", snapshot());
@@ -462,6 +469,7 @@ function completeSegment(endedAt, { catchUp = false } = {}) {
     notify(`${PHASES[completedPhase]} complete`, timer.phase === "focus" ? "Back to focus." : "Time for a break.");
   }
 
+  syncLoop();
   persistTimer();
   commit();
   emit("state", snapshot());
@@ -539,16 +547,20 @@ function step() {
   emit("tick", snapshot());
 }
 
+/* One interval, and only while the timer runs. A paused or idle app should do
+   no work at all: the old 60 fps rAF loop plus a 400 ms interval re-rendered a
+   static clock thousands of times an hour. 250 ms is enough because every
+   progress element animates with a 0.9 s CSS transition, and the timestamp
+   based engine keeps accuracy regardless of how late a tick arrives (including
+   throttled ticks in a hidden tab). */
 function startLoop() {
-  if (tickHandle || intervalHandle) return;
-  const loop = () => {
-    tickHandle = requestAnimationFrame(loop);
-    step();
-  };
-  tickHandle = requestAnimationFrame(loop);
-  // requestAnimationFrame stops in background tabs; a slow interval keeps
-  // segments finishing (sound, notification, logging) while the tab is hidden.
-  intervalHandle = setInterval(step, 400);
+  if (intervalHandle) return;
+  intervalHandle = setInterval(step, 250);
+}
+
+function syncLoop() {
+  if (timer.running) startLoop();
+  else stopLoop();
 }
 
 /** Run one engine step right away (used after restoring state or in tests). */
@@ -557,9 +569,7 @@ export function tickNow() {
 }
 
 export function stopLoop() {
-  if (tickHandle) cancelAnimationFrame(tickHandle);
   if (intervalHandle) clearInterval(intervalHandle);
-  tickHandle = 0;
   intervalHandle = 0;
 }
 
