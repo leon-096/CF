@@ -51,6 +51,24 @@ Push this folder to a repository, then in **Settings → Pages** choose *Deploy 
 branch* → `main` → `/ (root)`. All asset paths are relative, so it works from a
 project URL such as `https://user.github.io/CF/`.
 
+Cofus ships a web app manifest (`manifest.webmanifest`) and an offline shell
+(`sw.js`), so it can be installed to a phone home screen and opens without a
+connection. Both resolve their paths relative to their own location, which is
+what makes them work under the `/CF/` subpath.
+
+**Bump the cache for a release.** The service worker names its caches after
+`CACHE_VERSION` in `sw.js`. Navigation is network-first, so a deploy is visible
+immediately, but installed copies keep serving the previous files until the
+version changes:
+
+```bash
+python tools/bump-cache.py   # stamps CACHE_VERSION with the current time
+```
+
+The new worker installs a fresh cache (fetching with `cache: "reload"`, so no
+stale HTTP-cache entries) and deletes every other `cofus-*` cache when it
+activates.
+
 ## Layout
 
 ```

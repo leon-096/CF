@@ -1,0 +1,35 @@
+{
+  "id": "./",
+  "name": "Cofus — focus dashboard",
+  "short_name": "Cofus",
+  "description": "A calm focus dashboard: pomodoro timer, tasks, soundscapes, stats and themes. Works offline, keeps everything in your browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#150a24",
+  "theme_color": "#150a24",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["productivity", "education", "lifestyle"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
