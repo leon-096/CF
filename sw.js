@@ -11,7 +11,7 @@
    and the old caches are dropped on activation.
    ============================================================ */
 
-const CACHE_VERSION = "2026-12-01T12-43-26Z";
+const CACHE_VERSION = "2026-12-01T12-51-53Z";
 const SHELL_CACHE = `cofus-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `cofus-runtime-${CACHE_VERSION}`;
 

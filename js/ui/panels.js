@@ -348,6 +348,118 @@ function renderNowPlaying() {
   nowPlayingEl.replaceChildren(card);
 }
 
+/* ---------- phone sheets: swipe the header down to dismiss ---------- */
+
+/* Only the header drags, so the body keeps its own scrolling and the controls
+   inside it keep their taps. A short drag springs back; past the threshold, or
+   on a quick flick, the sheet slides away and closes. Desktop panels are not
+   sheets, so the gesture does nothing there. */
+const SHEET_DISMISS_PX = 110;
+const SHEET_FLICK_PX_PER_MS = 0.55;
+const SHEET_DRAG_START_PX = 6;
+
+function attachSheetSwipe(panel, head) {
+  const isSheet = () => window.matchMedia("(max-width: 720px)").matches;
+  let drag = null;
+
+  function detach() {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", finish);
+    window.removeEventListener("pointercancel", cancel);
+  }
+
+  function reset() {
+    panel.style.transition = "";
+    panel.style.transform = "";
+    panel.style.opacity = "";
+  }
+
+  function snapBack() {
+    panel.style.transition = "transform 0.24s var(--ease), opacity 0.24s var(--ease)";
+    panel.style.transform = "translateY(0px)";
+    panel.style.opacity = "";
+    setTimeout(reset, 260);
+  }
+
+  function dismiss() {
+    const height = panel.offsetHeight || 320;
+    panel.style.transition = "transform 0.2s ease-out, opacity 0.2s ease-out";
+    panel.style.transform = `translateY(${height}px)`;
+    panel.style.opacity = "0";
+    setTimeout(() => {
+      // a parked music panel is reused, so it must not keep the exit transform
+      reset();
+      if (panel.isConnected) closePanel();
+    }, 200);
+  }
+
+  function start(event) {
+    if (!isSheet() || !event.isPrimary || event.button > 0) return;
+    if (event.target.closest("button, a, input, select, textarea, [role='tab']")) return;
+    drag = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      lastY: event.clientY,
+      lastTime: performance.now(),
+      travel: 0,
+      velocity: 0,
+      moving: false,
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", cancel);
+  }
+
+  function move(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const dy = event.clientY - drag.y;
+    const dx = event.clientX - drag.x;
+
+    if (!drag.moving) {
+      if (Math.abs(dy) < SHEET_DRAG_START_PX && Math.abs(dx) < SHEET_DRAG_START_PX) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        // sideways: the user meant to swipe something else
+        detach();
+        drag = null;
+        return;
+      }
+      drag.moving = true;
+      panel.getAnimations().forEach((animation) => animation.cancel());
+      panel.style.transition = "none";
+    }
+
+    const now = performance.now();
+    drag.velocity = (event.clientY - drag.lastY) / Math.max(1, now - drag.lastTime);
+    drag.lastY = event.clientY;
+    drag.lastTime = now;
+    drag.travel = Math.max(0, dy);
+    panel.style.transform = `translateY(${drag.travel}px)`;
+    panel.style.opacity = String(Math.max(0.4, 1 - drag.travel / (panel.offsetHeight || 320)));
+  }
+
+  function finish(event) {
+    if (!drag || (event && event.pointerId !== drag.id)) return;
+    const { moving, travel, velocity } = drag;
+    detach();
+    drag = null;
+    if (!moving) return;
+    const flicked = travel > 36 && velocity > SHEET_FLICK_PX_PER_MS;
+    if (travel > SHEET_DISMISS_PX || flicked) dismiss();
+    else snapBack();
+  }
+
+  function cancel() {
+    if (!drag) return;
+    const moving = drag.moving;
+    detach();
+    drag = null;
+    if (moving) snapBack();
+  }
+
+  head.addEventListener("pointerdown", start);
+}
+
 function panelShell({ title, iconName, body, foot = null, tabs = null }) {
   const panel = el("div", { class: "panel", role: "dialog", "aria-label": title });
   const head = el("div", { class: "panel-head" });
@@ -364,6 +476,7 @@ function panelShell({ title, iconName, body, foot = null, tabs = null }) {
     })
   );
   panel.append(head);
+  attachSheetSwipe(panel, head);
   if (tabs) panel.append(tabs);
   const bodyWrap = el("div", { class: "panel-body" });
   if (typeof body === "string") bodyWrap.innerHTML = body;

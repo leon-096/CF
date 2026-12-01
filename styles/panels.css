@@ -1781,6 +1781,13 @@
     border-bottom: 0;
     animation: sheetIn 0.3s var(--ease);
   }
+  /* the header is the sheet's drag handle; the body below keeps its own
+     scrolling because the gesture is bound to the header only */
+  .panel-head {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
   @keyframes sheetIn {
     from {
       transform: translateY(40px);
